@@ -186,6 +186,12 @@ td.pts{font:800 20px var(--hd)}
 .m1{background:#ffd23f}.m2{background:#d7dde8}.m3{background:#f0a868}
 .cls{display:block;font-size:13px;color:var(--muted);font-weight:700}
 .addmsg{margin:10px 0 0;font-weight:800}
+.rk-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+tr.me td{background:var(--warnbg)}
+.save-st{margin:6px 0 0;font-weight:800}
+.save-st.ok{color:var(--ok)}.save-st.no{color:var(--no)}
+.rank-line{margin:10px 0 0;font:800 20px/1.3 var(--hd);background:var(--soft);border-radius:14px;padding:10px 14px}
+.save .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .modal{position:fixed;inset:0;background:rgba(8,12,35,.6);display:grid;place-items:center;padding:16px;z-index:20}
 .modal .card{max-width:400px;width:100%;text-align:center}
@@ -294,6 +300,7 @@ td.pts{font:800 20px var(--hd)}
       <li><b>Sesli sorular (mikrofonlu mod):</b> 3 hakkın var. 2. denemede puanın %60'ını, 3. denemede %30'unu alırsın.</li>
       <li><b>Bitiş bonusu:</b> %90 ve üstü doğruya +%5, hepsi doğruya +%10.</li>
       <li><b>Uzun görev, büyük ödül:</b> soru sayısı arttıkça toplayabileceğin puan da artar.</li>
+      <li><b>Sıralama:</b> sonucun otomatik kaydedilir. Şubende ve okulda bu haftanın ve tüm zamanların sıralamasını görebilirsin. Sıralamada adın kısaltılmış görünür, ör. "Elif Y.".</li>
       <li>"and" kullanmak serbest: <i>three hundred forty-seven</i> da <i>three hundred and forty-seven</i> da doğru.</li>
     </ul>
     <h3>Soru türleri (karışık gelir)</h3>
@@ -307,7 +314,7 @@ td.pts{font:800 20px var(--hd)}
   </section>
 
   <div class="foot">
-    <button class="btn sun" type="button" id="b-board"><svg class="i"><use href="#i-trophy"/></svg>Sınıf sıralaması</button>
+    <button class="btn sun" type="button" id="b-board"><svg class="i"><use href="#i-trophy"/></svg>Sıralama</button>
   </div>
 </section>
 
@@ -367,14 +374,13 @@ td.pts{font:800 20px var(--hd)}
       <div><dt>Bitiş bonusu</dt><dd id="r-bonus"></dd></div>
     </dl>
   </div>
-  <div class="card pad share">
-    <h2>Puan kodun</h2>
-    <p class="muted">Bu mesajı kopyalayıp öğretmenine ya da sınıf grubuna gönder. Kod adına ve sınıfına bağlıdır; puan elle değiştirilirse geçersiz olur.</p>
-    <div class="code" id="r-code"></div>
-    <textarea id="r-msg" rows="3" readonly aria-label="Paylaşılacak mesaj"></textarea>
+  <div class="card pad save">
+    <h2>Sonuç kaydı</h2>
+    <p class="save-st" id="sv-st" aria-live="polite"></p>
+    <p class="rank-line" id="sv-rank" hidden></p>
     <div class="btns">
-      <button class="btn sun" type="button" id="b-copy"><svg class="i"><use href="#i-copy"/></svg><span>Mesajı kopyala</span></button>
-      <button class="btn ghost sm" type="button" id="b-local">Bu cihazdaki sıralamaya ekle</button>
+      <button class="btn ghost sm" type="button" id="b-retry" hidden>Tekrar dene</button>
+      <button class="btn sun" type="button" id="b-rank2"><svg class="i"><use href="#i-trophy"/></svg>Sıralamayı gör</button>
     </div>
   </div>
   <div class="card pad" id="r-mist-wrap">
@@ -389,33 +395,30 @@ td.pts{font:800 20px var(--hd)}
 </section>
 
 <!-- ============ BOARD ============ -->
-<section id="s-board" hidden>
-  <div class="bhead"><button class="icon-btn" type="button" id="b-board-back" aria-label="Geri"><svg class="i"><use href="#i-back"/></svg></button><h1>Sınıf sıralaması</h1></div>
+<section id="s-rank" hidden>
+  <div class="bhead"><button class="icon-btn" type="button" id="rk-back" aria-label="Geri"><svg class="i"><use href="#i-back"/></svg></button><h1>Sıralama</h1></div>
   <div class="card pad">
-    <label class="f" for="in-paste">Öğrencilerin puan mesajlarını buraya yapıştır</label>
-    <p class="muted" style="margin:4px 0 10px">WhatsApp grubundan birçok mesajı tek seferde kopyalayabilirsin. Program her mesajdaki kodu bulur, ad ve sınıfla eşleşip eşleşmediğini kontrol eder.</p>
-    <textarea id="in-paste" rows="4" placeholder="Number Quest | Ad: … | Sınıf: … | Kod: XXXX-XXXX-XXXX"></textarea>
-    <button class="btn" type="button" id="b-add" style="margin-top:10px">Ekle ve kontrol et</button>
-    <p class="addmsg" id="add-msg" aria-live="polite"></p>
-  </div>
-  <div class="card pad">
-    <div class="tabs" role="tablist" id="tabs"></div>
-    <div class="filters">
-      <select id="sel-cls" aria-label="Sınıf"></select>
-      <select id="sel-mode" aria-label="Mod"><option value="">Tüm modlar</option><option value="mic">Mikrofonlu</option><option value="type">Mikrofonsuz</option></select>
-      <label><input type="checkbox" id="ck-best" checked> Her öğrencinin en iyi skoru</label>
-    </div>
+    <div class="rk-bar"><div class="tabs" role="tablist" id="rk-scope"></div><div class="tabs" role="tablist" id="rk-period"></div></div>
+    <div class="filters" id="rk-clsbox"><label>Şube <select id="rk-cls"></select></label></div>
+    <p class="muted" id="rk-sub"></p>
     <div class="scroll"><table>
-      <thead><tr><th class="n">#</th><th>Öğrenci</th><th class="n">Görev</th><th class="n">Doğru</th><th class="n">Puan</th><th class="n">Tarih</th></tr></thead>
-      <tbody id="tb"></tbody>
+      <thead><tr><th class="n">#</th><th>Öğrenci</th><th class="n">Puan</th><th class="n">Görev</th></tr></thead>
+      <tbody id="rk-tb"></tbody>
     </table></div>
-    <p class="muted" id="board-empty">Henüz puan yok. Öğrencilerin gönderdiği mesajları yukarıya yapıştır.</p>
-    <div class="confirm" id="clear-box"><button class="btn ghost sm" type="button" id="b-clear">Tabloyu temizle</button></div>
+    <p class="muted" id="rk-empty" hidden></p>
+    <p class="addmsg" id="rk-msg" aria-live="polite"></p>
+    <button class="btn ghost sm" type="button" id="rk-refresh">Yenile</button>
   </div>
 </section>
 </main>
 
 <script>
+/* =====================================================================
+   ÖĞRETMEN AYARI: Google Apps Script web uygulamasının adresini
+   tırnakların arasına yapıştır (adres …/exec ile biter). Örnek:
+   const SHEET_URL='https://script.google.com/macros/s/XXXX/exec';
+   ===================================================================== */
+const SHEET_URL='https://script.google.com/macros/s/AKfycbx281NcXLifiDYJPFq_a59bapfJj3wVGEsE_euHMM0M-Cv_vUF6Ph2akWUN0fBi4YCI9w/exec';
 {
 /*ENGINE_START*/
 const ONES=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
@@ -529,8 +532,12 @@ function maxScore(N){let s=0;for(let i=0;i<N;i++)s+=Math.round((BASE[stageOf(i,N
 const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const QCS=[20,30,40,50];
 const SECRET='nq|6.sinif|yildiz-roketi|2026';
-function normName(s){return String(s||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('tr-TR');}
-function normCls(s){const t=String(s||'').trim();return t==='-'?'':t.replace(/\s+/g,'').toLocaleLowerCase('tr-TR');}
+function trLower(s){return String(s||'').replace(/İ/g,'i').replace(/I/g,'ı').toLowerCase();}
+function trUpper(s){return String(s||'').replace(/i/g,'İ').replace(/ı/g,'I').toUpperCase();}
+function normName(s){return trLower(String(s||'').trim().replace(/\s+/g,' '));}
+function normCls(s){const t=String(s||'').trim();return t==='-'?'':trLower(t.replace(/\s+/g,''));}
+function maskName(name){const p=String(name||'').trim().split(/\s+/).filter(Boolean).map(w=>trUpper(w.charAt(0))+trLower(w.slice(1)));if(p.length<2)return p[0]||'';const last=p.pop();return p.join(' ')+' '+last.charAt(0)+'.';}
+function cleanName(s){return String(s||'').replace(/[^\p{L}\s.'-]/gu,'').replace(/^[^\p{L}]+/u,'').trim().replace(/\s+/g,' ').slice(0,28);}
 function cyrb53(str,seed=0){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0);}
 const EPOCH=Date.UTC(2026,0,1);
 function dayNum(d=new Date()){return Math.max(0,Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-EPOCH)/864e5));}
@@ -625,7 +632,7 @@ const isTouch=!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
 
 /* ---------- screens ---------- */
 let screen='start';
-function show(name){screen=name;for(const s of ['start','game','result','board'])$('#s-'+s).hidden=s!==name;window.scrollTo(0,0);}
+function show(name){screen=name;for(const s of ['start','game','result','rank'])$('#s-'+s).hidden=s!==name;window.scrollTo(0,0);}
 
 /* ---------- start screen ---------- */
 const user=store.get('nq_user',{name:'',cls:'',qc:20,mode:''});
@@ -670,7 +677,7 @@ $('#b-mic').addEventListener('click',()=>{
     onEnd:()=>{testRec=null;}
   });
 });
-$('#b-board').addEventListener('click',()=>{renderBoard();show('board');});
+$('#b-board').addEventListener('click',()=>openRank());
 
 /* ---------- game ---------- */
 const G={};
@@ -681,7 +688,7 @@ $('#f-start').addEventListener('submit',async e=>{
   e.preventDefault();
   if(starting)return;
   const err=$('#start-err');err.textContent='';
-  const name=$('#in-name').value.trim().replace(/\s+/g,' '),grade=$('#in-grade').value,sec=$('#in-sec').value;
+  const name=cleanName($('#in-name').value),grade=$('#in-grade').value,sec=$('#in-sec').value;
   if(name.length<2){err.textContent='Puan kodun için önce adını yaz.';$('#in-name').focus();return;}
   if(!grade||!sec){err.textContent='Sınıfını ve şubeni seç.';$(grade?'#in-sec':'#in-grade').focus();return;}
   const cls=grade+'-'+sec;
@@ -861,13 +868,13 @@ $('#b-quit-no').addEventListener('click',()=>{$('#m-quit').hidden=true;});
 $('#b-quit-yes').addEventListener('click',()=>{$('#m-quit').hidden=true;clearTimeout(G.auto);if(rec)try{rec.abort();}catch(e){}if(hasTTS)speechSynthesis.cancel();G.answered=false;bestLine();show('start');});
 
 /* ---------- results ---------- */
-let lastEntry=null;
+let lastPayload=null;
 function finish(){
   const N=G.N,pct=G.correct/N,bonus=finalBonusPct(G.correct,N),final=Math.min(4095,Math.round(G.score*(1+bonus/100)));
   const secs=Math.round((performance.now()-G.t0)/1000),stars=pct>=0.9?3:pct>=0.7?2:pct>=0.4?1:0;
   const title=pct===1?'Sayı Efsanesi':pct>=0.9?'Uzay Komutanı':pct>=0.7?'Kaptan':pct>=0.4?'Pilot':'Çaylak Astronot';
   const day=dayNum(),code=makeCode(G.name,G.cls,N,G.correct,final,day,G.mic);
-  lastEntry={name:G.name,cls:G.cls,mic:G.mic,qc:N,correct:G.correct,score:final,day,code:code.replace(/-/g,'')};
+  lastPayload={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:G.name,cls:G.cls,mic:G.mic,qc:N,correct:G.correct,score:final,day,code};
   const best=store.get('nq_best2',{}),bk=bestKey(N,G.mic),isRec=final>(best[bk]||0)&&final>0;
   if(isRec){best[bk]=final;store.set('nq_best2',best);}
   $('#r-stars').innerHTML=[1,2,3].map(i=>`<svg class="${i<=stars?'on':''}"><use href="#i-star"/></svg>`).join('');
@@ -875,62 +882,108 @@ function finish(){
   $('#r-correct').textContent=`${G.correct}/${N}`;
   $('#r-time').textContent=`${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`;
   $('#r-streak').textContent=G.best;$('#r-bonus').textContent=bonus?`+%${bonus}`:'—';
-  $('#r-code').textContent=code;
-  $('#r-msg').value=shareMessage(G.name,G.cls,N,G.correct,final,code,G.mic);
-  $('#b-copy span').textContent='Mesajı kopyala';$('#b-local').textContent='Bu cihazdaki sıralamaya ekle';$('#b-local').disabled=false;
   $('#r-mist-wrap').hidden=!G.log.length;
   $('#r-mist').innerHTML=G.log.map(m=>`<li><span class="num">${m.n}</span><span class="w">${toWords(m.n)}</span>${sayBtn(m.n)}<span class="you">${m.type==='speak'?'Duyduğum':'Senin cevabın'}: ${esc(m.user)||'—'}</span></li>`).join('');
   show('result');
+  saveResult();
 }
-$('#b-copy').addEventListener('click',async()=>{
-  const t=$('#r-msg').value,lab=$('#b-copy span');let ok=false;
-  try{await navigator.clipboard.writeText(t);ok=true;}catch(e){const ta=$('#r-msg');ta.focus();ta.select();try{ok=document.execCommand('copy');}catch(e2){}}
-  lab.textContent=ok?'Kopyalandı!':'Metin seçildi, Ctrl+C ile kopyala';
-});
-$('#b-local').addEventListener('click',()=>{if(!lastEntry)return;addEntries([lastEntry]);$('#b-local').textContent='Eklendi';$('#b-local').disabled=true;});
+
+/* ---------- online save (Google E-Tablo) ---------- */
+async function api(method,body){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);
+  try{
+    const r=method==='GET'
+      ?await fetch(SHEET_URL+(SHEET_URL.includes('?')?'&':'?')+'action=list&_='+Date.now(),{signal:ctl.signal})
+      :await fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ctl.signal});
+    if(!r.ok)throw new Error('http '+r.status);
+    return await r.json();
+  }finally{clearTimeout(tm);}
+}
+const pending=()=>store.get('nq_pending',[]);
+const sent={};
+async function doFlush(){
+  const done=new Set();
+  for(const it of pending()){
+    try{const r=await api('POST',it);sent[it.id]=r;if(r&&(r.ok||['veri','kod','tarih'].includes(r.error)))done.add(it.id);}catch(e){}
+  }
+  store.set('nq_pending',pending().filter(x=>!done.has(x.id)));
+}
+let flushing=null;
+function flushPending(){if(!SHEET_URL)return Promise.resolve();if(!flushing)flushing=doFlush().finally(()=>{flushing=null;});return flushing;}
+async function saveResult(){
+  const st=$('#sv-st'),rk=$('#sv-rank'),rt=$('#b-retry'),p=lastPayload;
+  const set=(t,c)=>{st.textContent=t;st.className='save-st'+(c?' '+c:'');};
+  rk.hidden=true;rt.hidden=true;
+  if(!SHEET_URL){set('Çevrimiçi kayıt henüz kurulmadı. Öğretmenin, sitedeki SHEET_URL ayarını yapması gerekiyor.');return;}
+  if(!pending().some(x=>x.id===p.id))store.set('nq_pending',[...pending(),p]);
+  set('Sonucun öğretmenin tablosuna kaydediliyor…');
+  await flushPending();
+  if(pending().some(x=>x.id===p.id))await flushPending();
+  if(lastPayload!==p)return;
+  if(pending().some(x=>x.id===p.id)){set('Kaydedilemedi. İnternet bağlantını kontrol edip "Tekrar dene"ye bas. Sonucun bu cihazda saklandı; site bir sonraki açılışta tekrar gönderir.','no');rt.hidden=false;return;}
+  const r=sent[p.id];
+  if(!r||!r.ok){set('Sonuç kaydedilemedi (geçersiz veri). Öğretmenine haber ver.','no');return;}
+  set('Sonucun kaydedildi.','ok');
+  try{
+    const d=await api('GET');
+    if(!d||!d.ok||lastPayload!==p)return;
+    RK.data=d;
+    const me=maskName(p.name),ci=d.week.filter(e=>e.c===p.cls).findIndex(e=>e.n===me),si=d.week.findIndex(e=>e.n===me&&e.c===p.cls);
+    if(ci>=0&&si>=0){rk.textContent=`Bu hafta ${p.cls} şubesinde ${ci+1}. sıradasın, okulda ${si+1}. sıradasın.`;rk.hidden=false;}
+  }catch(e){}
+}
+$('#b-retry').addEventListener('click',()=>saveResult());
+$('#b-rank2').addEventListener('click',()=>openRank());
 $('#b-replay').addEventListener('click',()=>startGame(G.name,G.cls,G.N,G.mic));
 $('#b-home').addEventListener('click',()=>{bestLine();show('start');});
 
-/* ---------- leaderboard ---------- */
-let tab='all';
-function addEntries(list){
-  const board=store.get('nq_board',[]);let added=0,dup=0;
-  for(const e of list){if(board.some(b=>b.code===e.code&&normName(b.name)===normName(e.name))){dup++;continue;}board.push(e);added++;}
-  store.set('nq_board',board);return {added,dup};
+/* ---------- online ranking ---------- */
+const AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+function weekLabel(ws){const [y,m,d]=String(ws).split('-').map(Number),a=new Date(Date.UTC(y,m-1,d)),b=new Date(a.getTime()+6*864e5),f=x=>x.getUTCDate()+' '+AYLAR[x.getUTCMonth()];return f(a)+' – '+f(b);}
+const clsSort=(a,b)=>{const [ga,sa]=String(a).split('-'),[gb,sb]=String(b).split('-');return (+ga)-(+gb)||String(sa).localeCompare(String(sb));};
+const RK={scope:'class',period:'week',cls:'',data:null};
+function openRank(){
+  const u=store.get('nq_user',{});
+  if(!RK.cls)RK.cls=u.cls||'';
+  if(!RK.cls)RK.scope='school';
+  show('rank');renderRank();loadRank();
 }
-$('#b-add').addEventListener('click',()=>{
-  const found=parseMessages($('#in-paste').value),msg=$('#add-msg');
-  if(!found.length){msg.textContent='Mesajda puan kodu bulamadım. "Ad: … | Sınıf: … | … | Kod: …" kısmının tamamının kopyalandığından emin ol.';return;}
-  const good=found.filter(f=>f.r),bad=found.filter(f=>!f.r);
-  const {added,dup}=addEntries(good.map(f=>({name:f.name,cls:f.cls,...f.r})));
-  let t=`${added} skor eklendi.`;if(dup)t+=` ${dup} tanesi zaten listedeydi.`;
-  if(bad.length)t+=` Geçersiz kod: ${bad.map(b=>b.name).join(', ')} (ad, sınıf ya da puan değiştirilmiş olabilir).`;
-  msg.textContent=t;if(added)$('#in-paste').value='';
-  renderBoard();
-});
-function renderBoard(){
-  const all=store.get('nq_board',[]);
-  $('#tabs').innerHTML=[['all','Tümü'],...QCS.map(q=>[String(q),q+' soru'])].map(([k,l])=>`<button class="tab" role="tab" type="button" data-t="${k}" aria-selected="${tab===k}">${l}</button>`).join('');
-  const sel=$('#sel-cls'),prev=sel.value,classes=[...new Set(all.map(e=>e.cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
-  sel.innerHTML=`<option value="">Tüm sınıflar</option>`+classes.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
-  sel.value=classes.includes(prev)?prev:'';
-  const md=$('#sel-mode').value;
-  let rows=all.filter(e=>(tab==='all'||String(e.qc)===tab)&&(!sel.value||e.cls===sel.value)&&(!md||(md==='mic')===(e.mic!==false)));
-  rows.sort((a,b)=>b.score-a.score||b.correct-a.correct||a.day-b.day);
-  if($('#ck-best').checked){const seen=new Set();rows=rows.filter(e=>{const k=normName(e.name)+'|'+normCls(e.cls);if(seen.has(k))return false;seen.add(k);return true;});}
-  $('#board-empty').hidden=rows.length>0;
-  $('#tb').innerHTML=rows.map((e,i)=>`<tr><td class="n">${i<3?`<span class="medal m${i+1}">${i+1}</span>`:i+1}</td><td><b>${esc(e.name)}</b>${e.cls?`<span class="cls">${esc(e.cls)}</span>`:''}</td><td class="n">${e.qc} soru<span class="cls">${e.mic===false?'mikrofonsuz':'mikrofonlu'}</span></td><td class="n">${e.correct}/${e.qc}</td><td class="n pts">${e.score}</td><td class="n">${dayStr(e.day)}</td></tr>`).join('');
+async function loadRank(){
+  const m=$('#rk-msg');
+  if(!SHEET_URL){m.textContent='Çevrimiçi sıralama henüz kurulmadı. Öğretmenin, sitedeki SHEET_URL ayarını yapması gerekiyor.';return;}
+  m.textContent='Sıralama yükleniyor…';
+  try{const d=await api('GET');if(!d||!d.ok)throw new Error('bad');RK.data=d;m.textContent='';}
+  catch(e){m.textContent='Sıralama yüklenemedi. İnternet bağlantını kontrol edip "Yenile"ye bas.';}
+  renderRank();
 }
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b){tab=b.dataset.t;renderBoard();}});
-$('#sel-cls').addEventListener('change',renderBoard);
-$('#sel-mode').addEventListener('change',renderBoard);
-$('#ck-best').addEventListener('change',renderBoard);
-$('#b-board-back').addEventListener('click',()=>{bestLine();show('start');});
-$('#clear-box').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;const box=$('#clear-box');
-  if(b.id==='b-clear')box.innerHTML='<span><b>Tüm skorlar silinsin mi?</b></span><button class="btn sm" type="button" id="b-clear-yes">Evet, sil</button><button class="btn ghost sm" type="button" id="b-clear-no">Vazgeç</button>';
-  else{if(b.id==='b-clear-yes'){store.set('nq_board',[]);$('#add-msg').textContent='Tablo temizlendi.';renderBoard();}box.innerHTML='<button class="btn ghost sm" type="button" id="b-clear">Tabloyu temizle</button>';}
-});
+function renderRank(){
+  const d=RK.data,u=store.get('nq_user',{}),me=maskName(u.name||''),myCls=u.cls||'';
+  $('#rk-scope').innerHTML=[['class','Şube'],['school','Okul geneli']].map(([k,l])=>`<button class="tab" type="button" role="tab" data-k="${k}" aria-selected="${RK.scope===k}">${l}</button>`).join('');
+  $('#rk-period').innerHTML=[['week','Bu hafta'],['all','Tüm zamanlar']].map(([k,l])=>`<button class="tab" type="button" role="tab" data-p="${k}" aria-selected="${RK.period===k}">${l}</button>`).join('');
+  const classes=d?[...new Set(d.all.map(e=>String(e.c)))].sort(clsSort):[];
+  if(RK.cls&&!classes.includes(RK.cls))classes.push(RK.cls),classes.sort(clsSort);
+  if(!RK.cls&&classes.length)RK.cls=classes[0];
+  const sel=$('#rk-cls');
+  sel.innerHTML=classes.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  sel.value=RK.cls;
+  $('#rk-clsbox').hidden=RK.scope!=='class'||!classes.length;
+  if(!d){$('#rk-tb').innerHTML='';$('#rk-sub').textContent='';$('#rk-empty').hidden=true;return;}
+  let rows=RK.period==='week'?d.week:d.all;
+  if(RK.scope==='class')rows=rows.filter(e=>String(e.c)===RK.cls);
+  $('#rk-sub').textContent=(RK.period==='week'?weekLabel(d.weekStart)+' · ':'')+'Her öğrencinin en iyi skoru';
+  $('#rk-empty').textContent=RK.period==='week'?'Bu hafta henüz skor yok. İlk sen ol!':'Henüz skor yok.';
+  $('#rk-empty').hidden=rows.length>0;
+  const isMe=e=>me&&e.n===me&&String(e.c)===myCls;
+  const line=(e,i)=>`<tr class="${isMe(e)?'me':''}"><td class="n">${i<3?`<span class="medal m${i+1}">${i+1}</span>`:i+1}</td><td><b>${esc(e.n)}</b>${RK.scope==='school'?`<span class="cls">${esc(e.c)}</span>`:''}</td><td class="n pts">${Number(e.s)||0}</td><td class="n">${Number(e.q)||''} soru<span class="cls">${e.m?'mikrofonlu':'mikrofonsuz'}</span></td></tr>`;
+  const mi=rows.findIndex(isMe);
+  $('#rk-tb').innerHTML=rows.slice(0,100).map(line).join('')+(mi>=100?line(rows[mi],mi):'');
+}
+$('#rk-scope').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b){RK.scope=b.dataset.k;renderRank();}});
+$('#rk-period').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b){RK.period=b.dataset.p;renderRank();}});
+$('#rk-cls').addEventListener('change',e=>{RK.cls=e.target.value;renderRank();});
+$('#rk-refresh').addEventListener('click',()=>loadRank());
+$('#rk-back').addEventListener('click',()=>{bestLine();show('start');});
+flushPending();
 }
 </script>
 </body>
